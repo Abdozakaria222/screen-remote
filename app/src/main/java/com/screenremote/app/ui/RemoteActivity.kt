@@ -1,24 +1,32 @@
 package com.screenremote.app.ui
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.GridLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
 import com.screenremote.app.R
-import com.screenremote.app.control.ControllerFactory
+import com.screenremote.app.connection.ConnectionHolder
 import com.screenremote.app.control.ControllerListener
-import com.screenremote.app.control.RemoteController
 import com.screenremote.app.control.RemoteKey
 import com.screenremote.app.model.DeviceType
 import com.screenremote.app.model.DiscoveredDevice
+import com.screenremote.app.store.Settings
 
 class RemoteActivity : AppCompatActivity(), ControllerListener {
 
@@ -27,98 +35,177 @@ class RemoteActivity : AppCompatActivity(), ControllerListener {
         const val EXTRA_IP = "ip"
         const val EXTRA_PORT = "port"
         const val EXTRA_TYPE = "type"
+        const val EXTRA_USER = "user"
+        const val EXTRA_PASS = "pass"
 
-        // زمن بدء التكرار ثم الفاصل بين كل ضغطة وأخرى عند الاستمرار بالضغط
-        private const val REPEAT_INITIAL_DELAY = 400L
-        private const val REPEAT_INTERVAL = 120L
+        private val REPEATABLE = setOf(
+            RemoteKey.UP, RemoteKey.DOWN, RemoteKey.LEFT, RemoteKey.RIGHT,
+            RemoteKey.VOLUME_UP, RemoteKey.VOLUME_DOWN,
+            RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN,
+            RemoteKey.REWIND, RemoteKey.FORWARD
+        )
     }
 
-    private var controller: RemoteController? = null
-    private lateinit var status: TextView
     private val ui = Handler(Looper.getMainLooper())
-    private val buttons = mutableListOf<View>()
+    private lateinit var settings: Settings
+    private lateinit var status: TextView
+    private lateinit var textInput: EditText
+
+    private val keyButtons = HashMap<RemoteKey, View>()
+    private val controls = ArrayList<View>()
     private var codeDialog: AlertDialog? = null
+
+    private lateinit var device: DiscoveredDevice
+    private var user: String? = null
+    private var pass: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_remote)
+        settings = Settings(this)
 
         val name = intent.getStringExtra(EXTRA_NAME) ?: ""
         val ip = intent.getStringExtra(EXTRA_IP) ?: ""
         val port = intent.getIntExtra(EXTRA_PORT, 0)
         val typeName = intent.getStringExtra(EXTRA_TYPE) ?: DeviceType.UNKNOWN.name
         val type = runCatching { DeviceType.valueOf(typeName) }.getOrDefault(DeviceType.UNKNOWN)
+        user = intent.getStringExtra(EXTRA_USER)
+        pass = intent.getStringExtra(EXTRA_PASS)
+        device = DiscoveredDevice(name, ip, port, type)
 
         findViewById<TextView>(R.id.deviceTitle).text = name
         status = findViewById(R.id.status)
+        textInput = findViewById(R.id.textInput)
 
-        bindButtons()
+        buildButtons()
         bindTextInput()
-
-        val device = DiscoveredDevice(name, ip, port, type)
-        controller = ControllerFactory.create(this, device)
-        if (controller == null) {
-            status.text = "هذا النوع من الأجهزة غير مدعوم"
-            setButtonsEnabled(false)
-            return
+        findViewById<View>(R.id.btnSettings).setOnClickListener {
+            startActivity(android.content.Intent(this, SettingsActivity::class.java))
         }
-        controller!!.listener = this
-        setButtonsEnabled(false)
-        status.text = getString(R.string.connecting)
-        controller!!.connect()
+        findViewById<View>(R.id.btnDiag).setOnClickListener { showDiagnostics() }
+
+        setControlsEnabled(false)
     }
 
-    private fun bindButtons() {
-        // أزرار تُرسل مرة واحدة بالضغطة
-        val singleKeys = mapOf(
-            R.id.btnPower to RemoteKey.POWER,
-            R.id.btnOk to RemoteKey.OK,
-            R.id.btnBack to RemoteKey.BACK,
-            R.id.btnHome to RemoteKey.HOME,
-            R.id.btnMenu to RemoteKey.MENU,
-            R.id.btnMute to RemoteKey.MUTE,
-            R.id.btnPlay to RemoteKey.PLAY_PAUSE
-        )
-        for ((id, key) in singleKeys) {
-            val view = findViewById<View>(id)
-            view.setOnClickListener { controller?.sendKey(key) }
-            buttons.add(view)
-        }
+    // ----------------------------------------------------------- بناء الأزرار --
 
-        // أزرار تتكرر عند الاستمرار بالضغط (الأسهم والصوت والتقديم/الترجيع)
-        val repeatKeys = mapOf(
-            R.id.btnUp to RemoteKey.UP,
-            R.id.btnDown to RemoteKey.DOWN,
-            R.id.btnLeft to RemoteKey.LEFT,
-            R.id.btnRight to RemoteKey.RIGHT,
-            R.id.btnVolDown to RemoteKey.VOLUME_DOWN,
-            R.id.btnVolUp to RemoteKey.VOLUME_UP,
-            R.id.btnRewind to RemoteKey.REWIND,
-            R.id.btnForward to RemoteKey.FORWARD
+    private fun buildButtons() {
+        // الطاقة + لوحة الاتجاهات (من الـ XML)
+        register(findViewById(R.id.btnPower), RemoteKey.POWER)
+        register(findViewById(R.id.btnUp), RemoteKey.UP)
+        register(findViewById(R.id.btnDown), RemoteKey.DOWN)
+        register(findViewById(R.id.btnLeft), RemoteKey.LEFT)
+        register(findViewById(R.id.btnRight), RemoteKey.RIGHT)
+        register(findViewById(R.id.btnOk), RemoteKey.OK)
+
+        val systemRow = findViewById<LinearLayout>(R.id.systemRow)
+        addButton(systemRow, RemoteKey.SOURCE, "مصدر")
+        addButton(systemRow, RemoteKey.HOME, "الرئيسية")
+        addButton(systemRow, RemoteKey.MENU, "قائمة")
+        addButton(systemRow, RemoteKey.BACK, "رجوع")
+        addButton(systemRow, RemoteKey.EXIT, "خروج")
+
+        val colorRow = findViewById<LinearLayout>(R.id.colorRow)
+        addButton(colorRow, RemoteKey.RED, "", bg = 0xFFD32F2F.toInt())
+        addButton(colorRow, RemoteKey.GREEN, "", bg = 0xFF388E3C.toInt())
+        addButton(colorRow, RemoteKey.YELLOW, "", bg = 0xFFF9A825.toInt())
+        addButton(colorRow, RemoteKey.BLUE, "", bg = 0xFF1976D2.toInt())
+
+        val volRow = findViewById<LinearLayout>(R.id.volRow)
+        addButton(volRow, RemoteKey.VOLUME_DOWN, "الصوت −")
+        addButton(volRow, RemoteKey.MUTE, "كتم")
+        addButton(volRow, RemoteKey.VOLUME_UP, "الصوت +")
+
+        val chRow = findViewById<LinearLayout>(R.id.chRow)
+        addButton(chRow, RemoteKey.CHANNEL_DOWN, "قناة −")
+        addButton(chRow, RemoteKey.CHANNEL_LAST, "السابقة")
+        addButton(chRow, RemoteKey.CHANNEL_UP, "قناة +")
+
+        val numberPad = findViewById<GridLayout>(R.id.numberPad)
+        val digitLabels = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9")
+        val digitKeys = listOf(
+            RemoteKey.DIGIT_1, RemoteKey.DIGIT_2, RemoteKey.DIGIT_3,
+            RemoteKey.DIGIT_4, RemoteKey.DIGIT_5, RemoteKey.DIGIT_6,
+            RemoteKey.DIGIT_7, RemoteKey.DIGIT_8, RemoteKey.DIGIT_9
         )
-        for ((id, key) in repeatKeys) {
-            bindRepeatKey(findViewById(id), key)
-        }
+        for (i in digitKeys.indices) addButton(numberPad, digitKeys[i], digitLabels[i])
+        addButton(numberPad, RemoteKey.DASH, "—")
+        addButton(numberPad, RemoteKey.DIGIT_0, "0")
+
+        val mediaRow = findViewById<LinearLayout>(R.id.mediaRow)
+        addButton(mediaRow, RemoteKey.REWIND, "⏪")
+        addButton(mediaRow, RemoteKey.PLAY_PAUSE, "⏯")
+        addButton(mediaRow, RemoteKey.STOP, "⏹")
+        addButton(mediaRow, RemoteKey.FORWARD, "⏩")
+
+        val extra = findViewById<GridLayout>(R.id.extraKeys)
+        addButton(extra, RemoteKey.INFO, "معلومات")
+        addButton(extra, RemoteKey.GUIDE, "الدليل")
+        addButton(extra, RemoteKey.SUBTITLE, "ترجمة")
+        addButton(extra, RemoteKey.AUDIO, "لغة الصوت")
+        addButton(extra, RemoteKey.TELETEXT, "نص")
+        addButton(extra, RemoteKey.FAVORITES, "مفضلة")
+        addButton(extra, RemoteKey.RECORD, "تسجيل")
+        addButton(extra, RemoteKey.SETTINGS, "ضبط")
+        addButton(extra, RemoteKey.PREVIOUS, "⏮")
+        addButton(extra, RemoteKey.NEXT, "⏭")
     }
 
-    /** يرسل الزر مرة عند الضغط، ثم يكرره كل فترة طالما الإصبع مستمر بالضغط. */
+    private fun addButton(container: ViewGroup, key: RemoteKey, label: String, bg: Int? = null) {
+        val button = MaterialButton(this).apply {
+            text = label
+            textSize = 13f
+            isAllCaps = false
+            insetTop = 0
+            insetBottom = 0
+            minimumWidth = 0
+            if (bg != null) backgroundTintList = ColorStateList.valueOf(bg)
+        }
+        val m = dp(3)
+        button.layoutParams = if (container is GridLayout) {
+            GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(52)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                rowSpec = GridLayout.spec(GridLayout.UNDEFINED)
+                setMargins(m, m, m, m)
+            }
+        } else {
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(m, m, m, m) }
+        }
+        container.addView(button)
+        register(button, key)
+    }
+
+    private fun register(view: View, key: RemoteKey) {
+        keyButtons[key] = view
+        controls.add(view)
+        if (key in REPEATABLE) attachRepeat(view, key)
+        else view.setOnClickListener { fire(view, key) }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
-    private fun bindRepeatKey(view: View, key: RemoteKey) {
+    private fun attachRepeat(view: View, key: RemoteKey) {
         var repeater: Runnable? = null
+        var interval = settings.repeatInterval
         view.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     if (!v.isEnabled) return@setOnTouchListener false
-                    controller?.sendKey(key)
+                    fire(v, key)
                     v.isPressed = true
+                    interval = settings.repeatInterval
                     val runnable = object : Runnable {
                         override fun run() {
-                            controller?.sendKey(key)
-                            ui.postDelayed(this, REPEAT_INTERVAL)
+                            ConnectionHolder.sendKey(key)
+                            if (settings.acceleration && interval > settings.repeatMinInterval) {
+                                interval = maxOf(settings.repeatMinInterval, interval - 10)
+                            }
+                            ui.postDelayed(this, interval.toLong())
                         }
                     }
                     repeater = runnable
-                    ui.postDelayed(runnable, REPEAT_INITIAL_DELAY)
+                    ui.postDelayed(runnable, settings.repeatInitialDelay.toLong())
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -131,34 +218,72 @@ class RemoteActivity : AppCompatActivity(), ControllerListener {
                 else -> false
             }
         }
-        buttons.add(view)
+    }
+
+    private fun fire(view: View, key: RemoteKey) {
+        if (settings.haptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        ConnectionHolder.sendKey(key)
     }
 
     private fun bindTextInput() {
-        val textInput = findViewById<EditText>(R.id.textInput)
-        val sendTextBtn = findViewById<View>(R.id.btnSendText)
+        val sendBtn = findViewById<View>(R.id.btnSendText)
+        controls.add(sendBtn)
+        controls.add(textInput)
         val doSend = {
             val text = textInput.text?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) {
-                controller?.sendText(text)
+                ConnectionHolder.sendText(text)
                 textInput.setText("")
             }
         }
-        sendTextBtn.setOnClickListener { doSend() }
+        sendBtn.setOnClickListener { doSend() }
         textInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEND) {
-                doSend()
-                true
-            } else {
-                false
-            }
+            if (actionId == EditorInfo.IME_ACTION_SEND) { doSend(); true } else false
         }
-        buttons.add(textInput)
-        buttons.add(sendTextBtn)
     }
 
-    private fun setButtonsEnabled(enabled: Boolean) {
-        for (b in buttons) b.isEnabled = enabled
+    // ------------------------------------------------------- دورة الحياة/الحالة --
+
+    override fun onStart() {
+        super.onStart()
+        ConnectionHolder.uiListener = this
+        val active = ConnectionHolder.activeDevice
+        if (active?.ip == device.ip && ConnectionHolder.status == ConnectionHolder.Status.CONNECTED) {
+            onConnected()
+        } else if (ConnectionHolder.status != ConnectionHolder.Status.CONNECTING ||
+            active?.ip != device.ip
+        ) {
+            setControlsEnabled(false)
+            status.text = getString(R.string.connecting)
+            ConnectionHolder.connect(applicationContext, device, user, pass)
+        } else {
+            status.text = getString(R.string.connecting)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (ConnectionHolder.uiListener === this) ConnectionHolder.uiListener = null
+        ui.removeCallbacksAndMessages(null)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        ui.removeCallbacksAndMessages(null)
+        codeDialog?.dismiss()
+        // لا نقطع الاتصال عمداً — يبقى حيّاً في الخلفية عبر الخدمة
+    }
+
+    private fun setControlsEnabled(enabled: Boolean) {
+        for (v in controls) v.isEnabled = enabled
+    }
+
+    /** يفعّل فقط الأزرار التي يدعمها الجهاز المتصل. */
+    private fun applyCapabilities() {
+        for ((key, view) in keyButtons) view.isEnabled = ConnectionHolder.supports(key)
+        val textOk = ConnectionHolder.supportsText()
+        textInput.isEnabled = textOk
+        findViewById<View>(R.id.btnSendText).isEnabled = textOk
     }
 
     private fun showCodeDialog() {
@@ -175,54 +300,74 @@ class RemoteActivity : AppCompatActivity(), ControllerListener {
                 val code = input.text.toString().trim()
                 if (code.isNotEmpty()) {
                     status.text = "جارٍ التحقق من الكود…"
-                    controller?.submitPairingCode(code)
+                    ConnectionHolder.submitPairingCode(code)
                 }
             }
-            .setNegativeButton(getString(R.string.cancel)) { d, _ ->
-                d.dismiss()
+            .setNegativeButton(getString(R.string.cancel)) { d, _ -> d.dismiss() }
+            .show()
+    }
+
+    private fun showDiagnostics() {
+        val h = ConnectionHolder
+        val dur = if (h.connectedSince > 0) (System.currentTimeMillis() - h.connectedSince) / 1000 else 0
+        val msg = buildString {
+            append("الجهاز: ${device.name}\n")
+            append("IP: ${device.ip}:${device.port}\n")
+            append("البروتوكول: ${device.type.label}\n")
+            append("الحالة: ${statusText()}\n")
+            append("مدة الاتصال: ${dur} ثانية\n")
+            append("متوسط زمن الأمر: ${h.latencyAvg} ms\n")
+            append("أقصى زمن: ${h.latencyMax} ms\n")
+            append("محاولات إعادة الاتصال: ${h.reconnectCount}\n")
+            append("أوامر فاشلة: ${h.failedCount}\n")
+            append("آخر خطأ: ${h.lastError ?: "—"}\n\n")
+            append("ملاحظة: زمن الأمر ذو معنى للأجهزة العاملة بـ HTTP (Roku/Enigma2).")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("التشخيص")
+            .setMessage(msg)
+            .setPositiveButton("إغلاق", null)
+            .setNegativeButton("قطع الاتصال") { _, _ ->
+                ConnectionHolder.disconnect(applicationContext)
                 finish()
             }
             .show()
     }
 
-    // ---- ControllerListener (قد تأتي من خيط خلفي، لذا ننقلها للواجهة) ----
+    private fun statusText(): String = when (ConnectionHolder.status) {
+        ConnectionHolder.Status.CONNECTED -> getString(R.string.connected)
+        ConnectionHolder.Status.CONNECTING -> getString(R.string.connecting)
+        ConnectionHolder.Status.DISCONNECTED -> "غير متصل"
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    // --------------------------------------------------- ControllerListener -----
 
     override fun onConnected() {
         ui.post {
             status.text = getString(R.string.connected)
-            setButtonsEnabled(true)
+            setControlsEnabled(true)
+            applyCapabilities()
         }
     }
 
     override fun onDisconnected(reason: String?) {
         ui.post {
             status.text = "انقطع الاتصال" + (reason?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
-            setButtonsEnabled(false)
+            setControlsEnabled(false)
         }
     }
 
     override fun onError(message: String) {
-        ui.post {
-            status.text = "خطأ: $message"
-        }
+        ui.post { status.text = "خطأ: $message" }
     }
 
     override fun onPairingPrompt() {
-        ui.post {
-            status.text = getString(R.string.pairing_prompt)
-        }
+        ui.post { status.text = getString(R.string.pairing_prompt) }
     }
 
     override fun onPairingCodeRequired() {
-        ui.post {
-            showCodeDialog()
-        }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        ui.removeCallbacksAndMessages(null)
-        codeDialog?.dismiss()
-        controller?.disconnect()
+        ui.post { showCodeDialog() }
     }
 }

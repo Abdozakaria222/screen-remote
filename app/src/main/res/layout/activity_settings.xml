@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="الإعدادات"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:paddingBottom="16dp" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/swHaptics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="اهتزاز عند الضغط" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/swKeepAlive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="إبقاء الاتصال في الخلفية (خدمة المقدمة)" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/swAccel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="12dp"
+            android:text="تسارع التكرار عند الضغط المطوّل" />
+
+        <TextView
+            android:id="@+id/txtInitial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="مهلة بدء التكرار" />
+
+        <SeekBar
+            android:id="@+id/seekInitial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="700" />
+
+        <TextView
+            android:id="@+id/txtInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="الفاصل بين التكرارات" />
+
+        <SeekBar
+            android:id="@+id/seekInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="260" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:alpha="0.6"
+            android:textSize="12sp"
+            android:text="ملاحظة: إبقاء الاتصال في الخلفية قد يتأثر بسياسات توفير البطارية في بعض الأجهزة." />
+
+    </LinearLayout>
+</ScrollView>

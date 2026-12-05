@@ -10,13 +10,12 @@
         android:layout_height="wrap_content"
         android:text="@string/app_name"
         android:textSize="22sp"
-        android:textStyle="bold"
-        android:paddingBottom="4dp" />
+        android:textStyle="bold" />
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="اختر شاشة من القائمة للتحكم بها"
+        android:text="اختر شاشة للتحكم بها"
         android:textSize="14sp"
         android:alpha="0.7"
         android:paddingBottom="12dp" />
@@ -34,12 +33,48 @@
             android:layout_weight="1"
             android:text="@string/scan" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddManual"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="إضافة يدوية" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSettings"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:text="⚙"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:padding="0dp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="6dp">
+
         <ProgressBar
             android:id="@+id/progress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            style="?android:attr/progressBarStyleSmall"
             android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/scanHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="12sp"
+            android:alpha="0.7"
+            android:text="" />
     </LinearLayout>
 
     <TextView

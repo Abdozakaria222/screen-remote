@@ -9,14 +9,17 @@ import com.screenremote.app.R
 import com.screenremote.app.model.DiscoveredDevice
 
 class DeviceListAdapter(
-    private val onClick: (DiscoveredDevice) -> Unit
+    private val onClick: (DiscoveredDevice) -> Unit,
+    private val onLongClick: (DiscoveredDevice) -> Unit
 ) : RecyclerView.Adapter<DeviceListAdapter.VH>() {
 
     private val items = mutableListOf<DiscoveredDevice>()
+    private var savedIps: Set<String> = emptySet()
 
-    fun submit(list: List<DiscoveredDevice>) {
+    fun submit(list: List<DiscoveredDevice>, saved: Set<String>) {
         items.clear()
         items.addAll(list)
+        savedIps = saved
         notifyDataSetChanged()
     }
 
@@ -25,9 +28,7 @@ class DeviceListAdapter(
         return VH(view)
     }
 
-    override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.bind(items[position])
-    }
+    override fun onBindViewHolder(holder: VH, position: Int) = holder.bind(items[position])
 
     override fun getItemCount(): Int = items.size
 
@@ -37,10 +38,12 @@ class DeviceListAdapter(
         private val subtitle: TextView = itemView.findViewById(R.id.deviceSubtitle)
 
         fun bind(device: DiscoveredDevice) {
-            name.text = device.name
+            val isSaved = device.ip in savedIps
+            name.text = if (isSaved) "★ ${device.name}" else device.name
             subtitle.text = "${device.type.label} · ${device.ip}"
             initial.text = device.name.trim().firstOrNull()?.uppercase() ?: "?"
             itemView.setOnClickListener { onClick(device) }
+            itemView.setOnLongClickListener { onLongClick(device); true }
         }
     }
 }

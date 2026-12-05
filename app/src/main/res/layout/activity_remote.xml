@@ -9,9 +9,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
-        <!-- الرأس -->
+        <!-- الرأس: اسم الجهاز + الحالة + أزرار الإعدادات/التشخيص/الطاقة -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -28,7 +28,7 @@
                     android:id="@+id/deviceTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textSize="20sp"
+                    android:textSize="18sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end" />
@@ -37,46 +37,73 @@
                     android:id="@+id/status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:alpha="0.7" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPower"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:text="⏻"
-                android:textSize="20sp"
+                android:id="@+id/btnSettings"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:text="⚙"
+                android:textSize="18sp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                app:cornerRadius="28dp"
-                android:padding="0dp" />
+                android:padding="0dp"
+                app:cornerRadius="24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDiag"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:text="ℹ"
+                android:textSize="18sp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                app:cornerRadius="24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPower"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp"
+                android:text="⏻"
+                android:textSize="18sp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                app:cornerRadius="24dp" />
         </LinearLayout>
+
+        <!-- صف النظام: مصدر/رئيسية/قائمة/رجوع/خروج (يُملأ برمجياً) -->
+        <LinearLayout
+            android:id="@+id/systemRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="12dp" />
 
         <!-- لوحة الاتجاهات -->
         <LinearLayout
-            android:id="@+id/remotePad"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:layout_marginTop="24dp">
+            android:layout_marginTop="14dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
-
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnUp"
-                    android:layout_width="0dp"
-                    android:layout_height="76dp"
-                    android:layout_weight="1"
-                    android:layout_margin="4dp"
-                    android:text="▲"
-                    android:textSize="22sp" />
-
+                    android:layout_width="0dp" android:layout_height="72dp"
+                    android:layout_weight="1" android:layout_margin="4dp"
+                    android:text="▲" android:textSize="20sp" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             </LinearLayout>
 
@@ -84,167 +111,92 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
-
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLeft"
-                    android:layout_width="0dp"
-                    android:layout_height="76dp"
-                    android:layout_weight="1"
-                    android:layout_margin="4dp"
-                    android:text="◀"
-                    android:textSize="22sp" />
-
+                    android:layout_width="0dp" android:layout_height="72dp"
+                    android:layout_weight="1" android:layout_margin="4dp"
+                    android:text="◀" android:textSize="20sp" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOk"
-                    android:layout_width="0dp"
-                    android:layout_height="76dp"
-                    android:layout_weight="1"
-                    android:layout_margin="4dp"
-                    android:text="OK"
-                    android:textSize="18sp" />
-
+                    android:layout_width="0dp" android:layout_height="72dp"
+                    android:layout_weight="1" android:layout_margin="4dp"
+                    android:text="OK" android:textSize="16sp" />
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRight"
-                    android:layout_width="0dp"
-                    android:layout_height="76dp"
-                    android:layout_weight="1"
-                    android:layout_margin="4dp"
-                    android:text="▶"
-                    android:textSize="22sp" />
+                    android:layout_width="0dp" android:layout_height="72dp"
+                    android:layout_weight="1" android:layout_margin="4dp"
+                    android:text="▶" android:textSize="20sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
-
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
-
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnDown"
-                    android:layout_width="0dp"
-                    android:layout_height="76dp"
-                    android:layout_weight="1"
-                    android:layout_margin="4dp"
-                    android:text="▼"
-                    android:textSize="22sp" />
-
+                    android:layout_width="0dp" android:layout_height="72dp"
+                    android:layout_weight="1" android:layout_margin="4dp"
+                    android:text="▼" android:textSize="20sp" />
                 <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- رجوع / الرئيسية / قائمة -->
+        <!-- الأزرار الملوّنة (تُملأ برمجياً) -->
         <LinearLayout
+            android:id="@+id/colorRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="10dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBack"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="رجوع" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnHome"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="الرئيسية" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMenu"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="قائمة" />
-        </LinearLayout>
-
-        <!-- الصوت -->
+        <!-- الصوت (تُملأ برمجياً) -->
         <LinearLayout
+            android:id="@+id/volRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="8dp">
+            android:layout_marginTop="8dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVolDown"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="الصوت −" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMute"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="كتم" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVolUp"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="الصوت +" />
-        </LinearLayout>
-
-        <!-- الوسائط -->
+        <!-- القنوات (تُملأ برمجياً) -->
         <LinearLayout
+            android:id="@+id/chRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginTop="8dp">
+            android:layout_marginTop="8dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnRewind"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="⏪" />
+        <!-- لوحة الأرقام (تُملأ برمجياً) -->
+        <GridLayout
+            android:id="@+id/numberPad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="3"
+            android:layout_marginTop="10dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPlay"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="⏯" />
+        <!-- الوسائط (تُملأ برمجياً) -->
+        <LinearLayout
+            android:id="@+id/mediaRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="8dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnForward"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_margin="4dp"
-                android:text="⏩" />
-        </LinearLayout>
+        <!-- أزرار إضافية (تُملأ برمجياً) -->
+        <GridLayout
+            android:id="@+id/extraKeys"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:columnCount="4"
+            android:layout_marginTop="8dp" />
 
-        <!-- كتابة وإرسال نص إلى الشاشة -->
+        <!-- كتابة وإرسال نص -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="20dp">
+            android:layout_marginTop="14dp">
 
             <EditText
                 android:id="@+id/textInput"

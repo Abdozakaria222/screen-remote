@@ -148,16 +148,26 @@ class DeviceDiscovery(context: Context) {
     }
 
     private fun probe(ip: String, onUpdate: (List<DiscoveredDevice>) -> Unit) {
-        val type = when {
-            isOpen(ip, 8060) -> DeviceType.ROKU
-            isOpen(ip, 8002) || isOpen(ip, 8001) -> DeviceType.SAMSUNG
-            isOpen(ip, 3000) -> DeviceType.LG
-            isOpen(ip, 6466) || isOpen(ip, 6467) -> DeviceType.ANDROID_TV
+        val typeAndPort: Pair<DeviceType, Int> = when {
+            isOpen(ip, 8060) -> DeviceType.ROKU to 8060
+            isOpen(ip, 8002) || isOpen(ip, 8001) -> DeviceType.SAMSUNG to 8002
+            isOpen(ip, 3000) -> DeviceType.LG to 3000
+            isOpen(ip, 6466) || isOpen(ip, 6467) -> DeviceType.ANDROID_TV to 6466
+            isOpen(ip, 80) && isEnigma2(ip, 80) -> DeviceType.ENIGMA2 to 80
+            isOpen(ip, 8080) && isEnigma2(ip, 8080) -> DeviceType.ENIGMA2 to 8080
             else -> return
         }
+        val (type, port) = typeAndPort
         val existing = found[ip]
         val name = existing?.name?.takeIf { it != ip } ?: "${type.label} ($ip)"
-        report(DiscoveredDevice(name, ip, defaultPort(type), type), onUpdate)
+        report(DiscoveredDevice(name, ip, port, type), onUpdate)
+    }
+
+    /** يتأكد أن الجهاز ريسيفر Enigma2 عبر واجهة OpenWebIf (/web/about). */
+    private fun isEnigma2(ip: String, port: Int): Boolean {
+        val body = httpGet("http://$ip:$port/web/about") ?: return false
+        val l = body.lowercase()
+        return l.contains("e2abouts") || l.contains("e2enigmaversion") || l.contains("openwebif")
     }
 
     private fun isOpen(ip: String, port: Int): Boolean = try {
@@ -176,7 +186,12 @@ class DeviceDiscovery(context: Context) {
         } else {
             val better = if (device.type.specificity >= prev.type.specificity) device.type else prev.type
             val name = listOf(device.name, prev.name).firstOrNull { it != device.ip } ?: device.name
-            DiscoveredDevice(name, device.ip, defaultPort(better), better)
+            val port = when {
+                device.port > 0 -> device.port
+                prev.port > 0 -> prev.port
+                else -> defaultPort(better)
+            }
+            DiscoveredDevice(name, device.ip, port, better)
         }
         found[device.ip] = merged
         val snapshot = found.values.sortedBy { it.ip }
@@ -188,6 +203,7 @@ class DeviceDiscovery(context: Context) {
         DeviceType.SAMSUNG -> 8002
         DeviceType.LG -> 3000
         DeviceType.ROKU -> 8060
+        DeviceType.ENIGMA2 -> 80
         else -> 0
     }
 

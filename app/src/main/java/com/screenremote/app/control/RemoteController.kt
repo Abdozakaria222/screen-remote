@@ -7,8 +7,14 @@ interface RemoteController {
     fun sendKey(key: RemoteKey)
     fun disconnect()
 
+    /** هل يدعم هذا الجهاز/البروتوكول هذا الزر فعلاً؟ (لتعطيل الأزرار غير المدعومة). */
+    fun supports(key: RemoteKey): Boolean
+
     /** إرسال نص مكتوب إلى حقل الإدخال المحدَّد على الشاشة (بحث، كلمة سر…). */
     fun sendText(text: String) {}
+
+    /** هل يدعم هذا الجهاز إدخال نص؟ */
+    fun supportsText(): Boolean = false
 
     /** وحدة Android TV فقط تستخدمها لإرسال كود الاقتران الظاهر على الشاشة. */
     fun submitPairingCode(code: String) {}
@@ -25,4 +31,6 @@ interface ControllerListener {
     fun onPairingPrompt()
     /** الشاشة تعرض كوداً (Android TV) — اطلب من المستخدم إدخاله. */
     fun onPairingCodeRequired()
+    /** زمن تنفيذ أمر (مللي ثانية) — ذو معنى للمحوّلات العاملة بـ HTTP (Roku/Enigma2). */
+    fun onLatency(ms: Long) {}
 }

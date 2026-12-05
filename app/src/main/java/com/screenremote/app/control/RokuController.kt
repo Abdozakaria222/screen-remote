@@ -7,7 +7,7 @@ import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
- * Roku ECP: مجرد طلبات HTTP على المنفذ 8060. لا يحتاج اقتران.
+ * Roku ECP: طلبات HTTP على المنفذ 8060. لا يحتاج اقتران.
  * المرجع: https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md
  */
 class RokuController(private val host: String) : RemoteController {
@@ -20,7 +20,6 @@ class RokuController(private val host: String) : RemoteController {
         .build()
 
     override fun connect() {
-        // عديم الحالة — نعتبره متصلاً فوراً.
         listener?.onConnected()
     }
 
@@ -28,12 +27,13 @@ class RokuController(private val host: String) : RemoteController {
         val code = map(key) ?: return
         Thread {
             try {
-                val body = ByteArray(0).toRequestBody(null)
+                val start = System.currentTimeMillis()
                 val req = Request.Builder()
                     .url("http://$host:8060/keypress/$code")
-                    .post(body)
+                    .post(ByteArray(0).toRequestBody(null))
                     .build()
-                client.newCall(req).execute().use { /* نتجاهل الرد */ }
+                client.newCall(req).execute().use { }
+                listener?.onLatency(System.currentTimeMillis() - start)
             } catch (e: Exception) {
                 listener?.onError(e.message ?: "تعذّر إرسال الأمر إلى Roku")
             }
@@ -57,10 +57,14 @@ class RokuController(private val host: String) : RemoteController {
         }.start()
     }
 
+    override fun supportsText(): Boolean = true
+
+    override fun supports(key: RemoteKey): Boolean = map(key) != null
+
     override fun disconnect() {}
 
     private fun map(key: RemoteKey): String? = when (key) {
-        RemoteKey.POWER -> "PowerOff"
+        RemoteKey.POWER -> "Power"
         RemoteKey.UP -> "Up"
         RemoteKey.DOWN -> "Down"
         RemoteKey.LEFT -> "Left"
@@ -68,12 +72,17 @@ class RokuController(private val host: String) : RemoteController {
         RemoteKey.OK -> "Select"
         RemoteKey.BACK -> "Back"
         RemoteKey.HOME -> "Home"
-        RemoteKey.MENU -> "Info"
+        RemoteKey.INFO -> "Info"
         RemoteKey.VOLUME_UP -> "VolumeUp"
         RemoteKey.VOLUME_DOWN -> "VolumeDown"
         RemoteKey.MUTE -> "VolumeMute"
+        RemoteKey.CHANNEL_UP -> "ChannelUp"
+        RemoteKey.CHANNEL_DOWN -> "ChannelDown"
         RemoteKey.PLAY_PAUSE -> "Play"
         RemoteKey.REWIND -> "Rev"
         RemoteKey.FORWARD -> "Fwd"
+        RemoteKey.SOURCE -> "InputTuner"
+        // الأزرار الملوّنة والأرقام والقائمة غير متوفرة في بروتوكول Roku
+        else -> null
     }
 }

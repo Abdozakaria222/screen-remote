@@ -12,9 +12,9 @@ import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * LG webOS. مصافحة تسجيل على ws://host:3000 تُظهر نافذة قبول على التلفزيون،
- * وبعد القبول نستلم client-key نخزّنه. أزرار التنقّل تُرسَل عبر "سوكِت المؤشر"
- * المنفصل (getPointerInputSocket)، أما الطاقة فعبر أمر ssap على السوكِت الرئيسي.
+ * LG webOS. مصافحة تسجيل على ws://host:3000 تُظهر نافذة قبول، وبعد القبول نستلم
+ * client-key نخزّنه. أزرار التنقّل والأرقام والملوّنة تُرسَل عبر "سوكِت المؤشر"،
+ * والصوت/الطاقة/الوسائط عبر أوامر ssap.
  */
 class LgController(
     private val host: String,
@@ -119,14 +119,6 @@ class LgController(
     override fun sendKey(key: RemoteKey) {
         when (key) {
             RemoteKey.POWER -> ssap("ssap://system/turnOff")
-            RemoteKey.UP -> button("UP")
-            RemoteKey.DOWN -> button("DOWN")
-            RemoteKey.LEFT -> button("LEFT")
-            RemoteKey.RIGHT -> button("RIGHT")
-            RemoteKey.OK -> button("ENTER")
-            RemoteKey.BACK -> button("BACK")
-            RemoteKey.HOME -> button("HOME")
-            RemoteKey.MENU -> button("MENU")
             RemoteKey.VOLUME_UP -> ssap("ssap://audio/volumeUp")
             RemoteKey.VOLUME_DOWN -> ssap("ssap://audio/volumeDown")
             RemoteKey.MUTE -> {
@@ -134,8 +126,10 @@ class LgController(
                 ssap("ssap://audio/setMute", JSONObject().put("mute", muted))
             }
             RemoteKey.PLAY_PAUSE -> ssap("ssap://media.controls/play")
+            RemoteKey.STOP -> ssap("ssap://media.controls/stop")
             RemoteKey.REWIND -> ssap("ssap://media.controls/rewind")
             RemoteKey.FORWARD -> ssap("ssap://media.controls/fastForward")
+            else -> buttonName(key)?.let { button(it) }
         }
     }
 
@@ -146,11 +140,51 @@ class LgController(
         )
     }
 
+    override fun supportsText(): Boolean = true
+
+    override fun supports(key: RemoteKey): Boolean = when (key) {
+        RemoteKey.POWER, RemoteKey.VOLUME_UP, RemoteKey.VOLUME_DOWN, RemoteKey.MUTE,
+        RemoteKey.PLAY_PAUSE, RemoteKey.STOP, RemoteKey.REWIND, RemoteKey.FORWARD -> true
+        else -> buttonName(key) != null
+    }
+
     override fun disconnect() {
         runCatching { pointerSocket?.close(1000, null) }
         runCatching { mainSocket?.close(1000, null) }
         pointerSocket = null
         mainSocket = null
+    }
+
+    /** أسماء أزرار سوكِت المؤشر في webOS. */
+    private fun buttonName(key: RemoteKey): String? = when (key) {
+        RemoteKey.UP -> "UP"
+        RemoteKey.DOWN -> "DOWN"
+        RemoteKey.LEFT -> "LEFT"
+        RemoteKey.RIGHT -> "RIGHT"
+        RemoteKey.OK -> "ENTER"
+        RemoteKey.BACK -> "BACK"
+        RemoteKey.HOME -> "HOME"
+        RemoteKey.MENU -> "MENU"
+        RemoteKey.EXIT -> "EXIT"
+        RemoteKey.INFO -> "INFO"
+        RemoteKey.CHANNEL_UP -> "CHANNELUP"
+        RemoteKey.CHANNEL_DOWN -> "CHANNELDOWN"
+        RemoteKey.RED -> "RED"
+        RemoteKey.GREEN -> "GREEN"
+        RemoteKey.YELLOW -> "YELLOW"
+        RemoteKey.BLUE -> "BLUE"
+        RemoteKey.DASH -> "DASH"
+        RemoteKey.DIGIT_0 -> "0"
+        RemoteKey.DIGIT_1 -> "1"
+        RemoteKey.DIGIT_2 -> "2"
+        RemoteKey.DIGIT_3 -> "3"
+        RemoteKey.DIGIT_4 -> "4"
+        RemoteKey.DIGIT_5 -> "5"
+        RemoteKey.DIGIT_6 -> "6"
+        RemoteKey.DIGIT_7 -> "7"
+        RemoteKey.DIGIT_8 -> "8"
+        RemoteKey.DIGIT_9 -> "9"
+        else -> null
     }
 
     private fun manifest(): JSONObject {

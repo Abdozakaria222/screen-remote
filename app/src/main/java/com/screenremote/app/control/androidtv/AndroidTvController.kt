@@ -14,7 +14,6 @@ import com.screenremote.app.proto.pairing.PairingSecret
 import com.screenremote.app.proto.remote.RemoteConfigure
 import com.screenremote.app.proto.remote.RemoteDeviceInfo
 import com.screenremote.app.proto.remote.RemoteDirection
-import com.screenremote.app.proto.remote.RemoteKeyCode
 import com.screenremote.app.proto.remote.RemoteKeyInject
 import com.screenremote.app.proto.remote.RemoteMessage
 import com.screenremote.app.proto.remote.RemotePingResponse
@@ -226,19 +225,16 @@ class AndroidTvController(
         val code = map(key) ?: return
         Thread {
             try {
-                send(
-                    RemoteMessage.newBuilder().setRemoteKeyInject(
-                        RemoteKeyInject.newBuilder()
-                            .setKeyCode(code)
-                            .setDirection(RemoteDirection.SHORT)
-                            .build()
-                    ).build()
-                )
+                injectRaw(code, RemoteDirection.SHORT)
             } catch (e: Exception) {
                 listener?.onError(e.message ?: "تعذّر إرسال الزر")
             }
         }.start()
     }
+
+    override fun supportsText(): Boolean = true
+
+    override fun supports(key: RemoteKey): Boolean = map(key) != null
 
     /**
      * Android TV v2 لا يدعم إرسال نص عربي عبر هذا البروتوكول — فقط حروف لاتينية
@@ -302,21 +298,53 @@ class AndroidTvController(
         const val KEYCODE_SHIFT_LEFT = 59
     }
 
-    private fun map(key: RemoteKey): RemoteKeyCode? = when (key) {
-        RemoteKey.POWER -> RemoteKeyCode.KEYCODE_POWER
-        RemoteKey.UP -> RemoteKeyCode.KEYCODE_DPAD_UP
-        RemoteKey.DOWN -> RemoteKeyCode.KEYCODE_DPAD_DOWN
-        RemoteKey.LEFT -> RemoteKeyCode.KEYCODE_DPAD_LEFT
-        RemoteKey.RIGHT -> RemoteKeyCode.KEYCODE_DPAD_RIGHT
-        RemoteKey.OK -> RemoteKeyCode.KEYCODE_DPAD_CENTER
-        RemoteKey.BACK -> RemoteKeyCode.KEYCODE_BACK
-        RemoteKey.HOME -> RemoteKeyCode.KEYCODE_HOME
-        RemoteKey.MENU -> RemoteKeyCode.KEYCODE_MENU
-        RemoteKey.VOLUME_UP -> RemoteKeyCode.KEYCODE_VOLUME_UP
-        RemoteKey.VOLUME_DOWN -> RemoteKeyCode.KEYCODE_VOLUME_DOWN
-        RemoteKey.MUTE -> RemoteKeyCode.KEYCODE_VOLUME_MUTE
-        RemoteKey.PLAY_PAUSE -> RemoteKeyCode.KEYCODE_MEDIA_PLAY_PAUSE
-        RemoteKey.REWIND -> RemoteKeyCode.KEYCODE_MEDIA_REWIND
-        RemoteKey.FORWARD -> RemoteKeyCode.KEYCODE_MEDIA_FAST_FORWARD
+    /** أكواد مفاتيح أندرويد (Android KeyEvent) الخام — تُرسل عبر setKeyCodeValue. */
+    private fun map(key: RemoteKey): Int? = when (key) {
+        RemoteKey.POWER -> 26
+        RemoteKey.UP -> 19
+        RemoteKey.DOWN -> 20
+        RemoteKey.LEFT -> 21
+        RemoteKey.RIGHT -> 22
+        RemoteKey.OK -> 23
+        RemoteKey.BACK -> 4
+        RemoteKey.HOME -> 3
+        RemoteKey.MENU -> 82
+        RemoteKey.VOLUME_UP -> 24
+        RemoteKey.VOLUME_DOWN -> 25
+        RemoteKey.MUTE -> 164
+        RemoteKey.CHANNEL_UP -> 166
+        RemoteKey.CHANNEL_DOWN -> 167
+        RemoteKey.CHANNEL_LAST -> 229
+        RemoteKey.PLAY_PAUSE -> 85
+        RemoteKey.STOP -> 86
+        RemoteKey.REWIND -> 89
+        RemoteKey.FORWARD -> 90
+        RemoteKey.PREVIOUS -> 88
+        RemoteKey.NEXT -> 87
+        RemoteKey.RECORD -> 130
+        RemoteKey.SOURCE -> 178
+        RemoteKey.INFO -> 165
+        RemoteKey.GUIDE -> 172
+        RemoteKey.SUBTITLE -> 175
+        RemoteKey.AUDIO -> 222
+        RemoteKey.TELETEXT -> 233
+        RemoteKey.SETTINGS -> 176
+        RemoteKey.RED -> 183
+        RemoteKey.GREEN -> 184
+        RemoteKey.YELLOW -> 185
+        RemoteKey.BLUE -> 186
+        RemoteKey.DIGIT_0 -> 7
+        RemoteKey.DIGIT_1 -> 8
+        RemoteKey.DIGIT_2 -> 9
+        RemoteKey.DIGIT_3 -> 10
+        RemoteKey.DIGIT_4 -> 11
+        RemoteKey.DIGIT_5 -> 12
+        RemoteKey.DIGIT_6 -> 13
+        RemoteKey.DIGIT_7 -> 14
+        RemoteKey.DIGIT_8 -> 15
+        RemoteKey.DIGIT_9 -> 16
+        RemoteKey.DASH -> 69
+        // EXIT / FAVORITES غير معرّفة في أكواد أندرويد القياسية
+        else -> null
     }
 }

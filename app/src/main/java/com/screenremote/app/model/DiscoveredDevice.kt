@@ -5,13 +5,14 @@ enum class DeviceType(val label: String) {
     SAMSUNG("Samsung (Tizen)"),
     LG("LG (webOS)"),
     ROKU("Roku"),
+    ENIGMA2("ريسيفر Enigma2"),
     DLNA("UPnP / DLNA"),
     UNKNOWN("جهاز غير معروف");
 
     /** كل ما زاد الرقم كل ما كان التصنيف أدق (نستخدمه عند الدمج). */
     val specificity: Int
         get() = when (this) {
-            ANDROID_TV, SAMSUNG, LG, ROKU -> 3
+            ANDROID_TV, SAMSUNG, LG, ROKU, ENIGMA2 -> 3
             DLNA -> 2
             UNKNOWN -> 1
         }

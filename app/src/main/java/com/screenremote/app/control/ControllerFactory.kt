@@ -15,6 +15,10 @@ object ControllerFactory {
             DeviceType.SAMSUNG -> SamsungController(device.ip, store)
             DeviceType.LG -> LgController(device.ip, store)
             DeviceType.ANDROID_TV -> AndroidTvController(device.ip, ctx.applicationContext, store)
+            DeviceType.ENIGMA2 -> Enigma2Controller(
+                device.ip,
+                if (device.port > 0) device.port else 80
+            )
             else -> null
         }
     }

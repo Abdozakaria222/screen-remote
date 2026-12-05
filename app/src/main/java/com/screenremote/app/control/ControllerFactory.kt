@@ -8,7 +8,12 @@ import com.screenremote.app.util.PrefStore
 
 object ControllerFactory {
 
-    fun create(ctx: Context, device: DiscoveredDevice): RemoteController? {
+    fun create(
+        ctx: Context,
+        device: DiscoveredDevice,
+        user: String? = null,
+        pass: String? = null
+    ): RemoteController? {
         val store = PrefStore(ctx)
         return when (device.type) {
             DeviceType.ROKU -> RokuController(device.ip)
@@ -17,7 +22,9 @@ object ControllerFactory {
             DeviceType.ANDROID_TV -> AndroidTvController(device.ip, ctx.applicationContext, store)
             DeviceType.ENIGMA2 -> Enigma2Controller(
                 device.ip,
-                if (device.port > 0) device.port else 80
+                if (device.port > 0) device.port else 80,
+                user,
+                pass
             )
             else -> null
         }
